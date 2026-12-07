@@ -1,0 +1,15 @@
+dataset/
+checkpoints/
+*.pth
+*.zip
+report/*.aux
+report/*.log
+report/*.out
+report/*.blg
+report/*.bbl
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+__pycache__/
+*.pyc
+.hf_token

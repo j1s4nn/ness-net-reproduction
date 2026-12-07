@@ -1,0 +1,18 @@
+NESS-Net reproduction — third-party notice
+
+The NESS-Net method, paper, and original implementation are the work of
+Yunping Zheng, Hao Li, Shiqiang Shu, Ke Xu, and Mudar Sarem.
+
+Paper: NESS-Net: An NAMLab Edge-Guided and Scribble-Supervised Swin-Transformer
+Net for RGB-D Salient Object Detection, IEEE Transactions on Circuits and
+Systems for Video Technology, 36(7), 2026.
+DOI: 10.1109/TCSVT.2026.3673067
+
+Code fork used for this reproduction:
+https://github.com/j1s4nn/NESS-Net
+
+This repository does not redistribute the original code, the authors' training
+data, or the authors' comparison checkpoints. The upstream repository has no
+license. The retrained checkpoints, report, figures, metrics, and orchestration
+scripts in this repository are the work of Md Jisan Hossen and are provided for
+academic review with attribution to the original authors.

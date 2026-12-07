@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this reproduction, cite the report and the original NESS-Net paper."
+title: "NESS-Net Reproduction on G4 and L4 GPUs"
+authors:
+  - family-names: "Hossen"
+    given-names: "Md Jisan"
+    alias: "j1s4nn"
+    website: "https://github.com/j1s4nn"
+date-released: "2026-12-07"
+url: "https://github.com/j1s4nn/ness-net-reproduction"
+license: "CC-BY-4.0"
