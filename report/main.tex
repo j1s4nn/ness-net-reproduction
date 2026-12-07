@@ -7,6 +7,7 @@
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{placeins}
+\usepackage{float}
 \usepackage{siunitx}
 \usepackage{graphicx}
 \graphicspath{{figures/}{../figures/}}
@@ -348,10 +349,9 @@ DES      & 0.905 / 0.908 / 0.962 / 0.022 & 0.923 / 0.922 / 0.975 / 0.019\\
 \end{tabular}
 \end{table}
 
-\clearpage
 \section{Reproduction workflow}
 \label{app:workflow}
-\begin{figure}[htbp]
+\begin{figure}[H]
 \centering
 \begin{tikzpicture}[
   node distance=5mm and 6mm,
@@ -379,41 +379,43 @@ DES      & 0.905 / 0.908 / 0.962 / 0.022 & 0.923 / 0.922 / 0.975 / 0.019\\
 \clearpage
 \section{Qualitative results}
 \label{app:qual}
-Each grid shows three samples from one benchmark: RGB, depth, ground truth, my general stage, my refinement stage, and the professor's released refinement checkpoint. The professor's checkpoint is shown only for comparison and was not used for training. Green table columns in the main text are my measured results.
+Each grid shows three samples per benchmark: RGB, depth, ground truth, my general stage, my refinement stage, and the professor's released refinement checkpoint (comparison only, not used for training). Green table columns in the main text are my measured results.
 
-\begin{figure}[p]
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.82\linewidth]{NJU2K_Test.png}
+\includegraphics[width=0.70\linewidth]{NJU2K_Test.png}
 \caption{NJU2K.}
-\vspace{0.3em}
-\includegraphics[width=0.82\linewidth]{NLPR_Test.png}
+\vspace{0.2em}
+\includegraphics[width=0.70\linewidth]{NLPR_Test.png}
 \caption{NLPR.}
-\vspace{0.3em}
-\includegraphics[width=0.82\linewidth]{LFSD.png}
+\vspace{0.2em}
+\includegraphics[width=0.70\linewidth]{LFSD.png}
 \caption{LFSD.}
 \end{figure}
 
-\begin{figure}[p]
+\clearpage
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.82\linewidth]{DES.png}
+\includegraphics[width=0.80\linewidth]{DES.png}
 \caption{DES.}
-\vspace{0.3em}
-\includegraphics[width=0.82\linewidth]{SSD.png}
+\vspace{0.2em}
+\includegraphics[width=0.80\linewidth]{SSD.png}
 \caption{SSD.}
-\vspace{0.3em}
-\includegraphics[width=0.82\linewidth]{SIP.png}
+\vspace{0.2em}
+\includegraphics[width=0.80\linewidth]{SIP.png}
 \caption{SIP.}
 \end{figure}
 
-\begin{figure}[p]
+\clearpage
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.82\linewidth]{STERE.png}
+\includegraphics[width=0.80\linewidth]{STERE.png}
 \caption{STERE.}
-\vspace{0.3em}
-\includegraphics[width=0.82\linewidth]{DUTLF-Depth.png}
+\vspace{0.2em}
+\includegraphics[width=0.80\linewidth]{DUTLF-Depth.png}
 \caption{DUTLF-Depth.}
-\vspace{0.3em}
-\includegraphics[width=0.82\linewidth]{ReDWeb-S.png}
+\vspace{0.2em}
+\includegraphics[width=0.80\linewidth]{ReDWeb-S.png}
 \caption{ReDWeb-S.}
 \end{figure}
 
