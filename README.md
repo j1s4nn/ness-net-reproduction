@@ -31,7 +31,7 @@ All retrained artifacts are public on Hugging Face:
 
 ## Report
 
-[`report/main.pdf`](report/main.pdf) — 13 pages: training protocol, paper-vs-reproduction tables, code–paper audit, workflow, and nine qualitative grids.
+[`report/main.pdf`](report/main.pdf) — 12 pages: training protocol, paper-vs-reproduction tables, code–paper audit, workflow, and nine qualitative grids.
 
 ## Reproduction
 
