@@ -4,6 +4,10 @@ Independent reproduction of **NESS-Net** for RGB-D salient object detection, tra
 
 **Author:** Md Jisan Hossen ([j1s4nn](https://github.com/j1s4nn))
 
+**DOI:** [10.5281/zenodo.24913705](https://doi.org/10.5281/zenodo.24913705)
+
+**Topics:** Computer Vision · Artificial Intelligence · Deep Learning · RGB-D Salient Object Detection · Reproduction
+
 ![Qualitative results](figures/NJU2K_Test.png)
 
 ## Results
@@ -49,6 +53,12 @@ Method, paper, and original code: **Yunping Zheng, Hao Li, Shiqiang Shu, Ke Xu, 
 Code fork used for the reproduction: https://github.com/j1s4nn/NESS-Net
 
 This repository contains my retrained checkpoints, report, figures, and orchestration scripts. It is an independent reproduction; it does not claim the method or the original implementation. The upstream code has no license and is not redistributed here.
+
+## Cite
+
+If you use this reproduction, cite the archived report:
+
+Md Jisan Hossen. *NESS-Net Reproduction on G4 and L4 GPUs: Training, Evaluation, and a Code–Paper Audit for RGB-D Salient Object Detection.* Zenodo, 2026. DOI: [10.5281/zenodo.24913705](https://doi.org/10.5281/zenodo.24913705)
 
 ## License
 
