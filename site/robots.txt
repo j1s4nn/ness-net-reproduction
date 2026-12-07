@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://j1s4nn.github.io/ness-net-reproduction/sitemap.xml
