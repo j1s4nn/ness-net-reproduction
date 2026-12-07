@@ -6,6 +6,7 @@
 \usepackage{microtype}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{tabularx}
 \usepackage{placeins}
 \usepackage{float}
 \usepackage{siunitx}
@@ -20,6 +21,8 @@
 \usepackage{cleveref}
 \usepackage[table]{xcolor}
 \newcolumntype{g}{>{\columncolor{green!8}}c}
+\newcolumntype{G}{>{\centering\arraybackslash\columncolor{green!8}}X}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.05}
 \usepackage{enumitem}
@@ -197,7 +200,7 @@ Table 2 shows that the general stage is close to the paper on most benchmarks, w
 \caption{MAE: paper-reported values versus my reproduction. Lower is better. Green columns are my measured results; the green average row summarizes them.}
 \label{tab:mae}
 \small
-\begin{tabular}{lcgccgc}
+\begin{tabularx}{\linewidth}{lYGY YGY}
 \toprule
  & \multicolumn{3}{c}{General} & \multicolumn{3}{c}{Refinement}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
@@ -215,7 +218,7 @@ DES        & 0.022 & 0.023 & +0.001 & 0.019 & 0.023 & +0.004\\
 \midrule
 \rowcolor{green!15}Average & 0.050 & 0.049 & -0.001 & 0.046 & 0.047 & +0.001\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \begin{table}[H]
@@ -223,8 +226,8 @@ DES        & 0.022 & 0.023 & +0.001 & 0.019 & 0.023 & +0.004\\
 \begin{threeparttable}
 \caption{Stage-wise change in my run. $\Delta S$ is refinement minus general; $\Delta$MAE is general minus refinement (positive means improvement). Green cells are my measured results.}
 \label{tab:stage}
-\small
-\begin{tabular}{lcggg}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{lcGGG}
 \toprule
 Dataset & $S_\alpha$ (Gen) & $S_\alpha$ (Ref) & $\Delta S$ & $\Delta$MAE\\
 \midrule
@@ -240,12 +243,15 @@ DES      & 0.909 & 0.909 & 0.000 & +0.000\\
 \midrule
 \rowcolor{green!15}Average & 0.866 & 0.872 & +0.006 & +0.003\\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \begin{tablenotes}[flushleft]\footnotesize
 \item $\Delta$ values are computed from unrounded metrics; three-decimal subtractions can therefore differ by one unit in the last place.
 \end{tablenotes}
 \end{threeparttable}
 \end{table}
+
+Across the nine benchmarks, the refinement stage improves S-measure on seven datasets and MAE on eight; the average change is $+0.006$ S-measure and $+0.003$ MAE. The two S-measure regressions, STERE and DES, are within one unit of the third decimal and are consistent with the pseudo-label mismatch discussed in Section~\ref{sec:audit}.
+
 \clearpage
 
 \begin{figure}[htbp]
