@@ -39,6 +39,7 @@
 \title{\textbf{NESS-Net Reproduction on G4 and L4 GPUs}\\[2pt]
 \large Training, Evaluation, and a Code--Paper Audit for RGB-D Salient Object Detection}
 \author{Md Jisan Hossen\\[2pt]
+\small Nanjing University of Information Science and Technology (NUIST)\\[1pt]
 \small GitHub: \url{https://github.com/j1s4nn} \quad
 Hugging Face: \url{https://huggingface.co/j1s4nn}}
 \date{December 2026}
@@ -47,7 +48,7 @@ Hugging Face: \url{https://huggingface.co/j1s4nn}}
 \maketitle
 
 \begin{abstract}
-I reproduce NESS-Net, a two-stage scribble-supervised network for RGB-D salient object detection, from its public code and data. Both stages were trained from scratch on G4 and L4 GPUs: the first 20 general epochs on a G4 (RTX PRO 6000 Blackwell, 102\,GB), then the remaining general epochs and all refinement on an NVIDIA L4 (24\,GB) with batch size 4. The general stage starts from the Swin-B ImageNet checkpoint and is trained with scribble masks; the refinement stage is trained with pseudo-labels and an exponential-moving-average teacher. I evaluate on nine RGB-D benchmarks and compare against the paper's Table~I. The general stage reaches an average $S_\alpha$ of .866 and the refinement stage .872, with the largest stage gain on LFSD (+.016). I also audit the released implementation and document five code--paper discrepancies that materially affect a faithful reproduction: a compounding learning-rate decay, a missing teacher--student consistency term, an aggressive element-wise gradient clamp, a CRF input bug, and a Windows-only NAMLab binary. The resulting report is deliberately a \emph{reproduction} report: it separates paper-reported numbers from measured numbers and explains every deviation.
+I reproduce NESS-Net, a two-stage scribble-supervised network for RGB-D salient object detection, from its public code and data. Both stages were retrained on G4 and L4 GPUs: the first 20 general epochs on a G4 (RTX PRO 6000 Blackwell, 102\,GB), then the remaining general epochs and all refinement on an NVIDIA L4 (24\,GB) with batch size 4. The general stage starts from the Swin-B ImageNet checkpoint and is trained with scribble masks; the refinement stage is fine-tuned from my general checkpoint using the authors' released \texttt{gt\_refinement} pseudo-labels, not pseudo-labels regenerated from my model. I evaluate on nine RGB-D benchmarks and compare against the paper's Table~I. The general stage reaches an average $S_\alpha$ of .866 and the refinement stage .872, with the largest stage gain on LFSD (+.016). I also audit the released implementation and document five code--paper discrepancies that materially affect a faithful reproduction: a compounding learning-rate decay, a missing teacher--student consistency term, an aggressive element-wise gradient clamp, a CRF input bug, and a Windows-only NAMLab binary. The resulting report is deliberately a \emph{reproduction} report: it separates paper-reported numbers from measured numbers and explains every deviation.
 \end{abstract}
 
 \section{Introduction}
@@ -91,7 +92,7 @@ The training set is the paper's NJU2K + NLPR split: 2{,}185 image/depth/scribble
 \draw[arrow] (crf) -- (ref);
 \draw[arrow] (ref) -- (out);
 \node[below=2mm of gen,font=\scriptsize,text=black!60] {trained from scratch};
-\node[below=2mm of ref,font=\scriptsize,text=black!60] {trained from scratch};
+\node[below=2mm of ref,font=\scriptsize,text=black!60] {fine-tuned from general};
 \end{tikzpicture}
 \caption{The reproduced two-stage pipeline. The general stage sees scribble masks only; the refinement stage is trained on pseudo-labels. The released code updates an EMA teacher but does not add an explicit consistency loss (Section~\ref{sec:audit}).}
 \label{fig:pipeline}
@@ -120,7 +121,7 @@ The released code targets the authors' multi-GPU machine. I apply only portabili
 No model, loss, optimizer, epoch, or augmentation change was made. The exact patches are in the \texttt{reproduction} branch of the fork.
 
 \paragraph{Pseudo-labels.}
-The release includes a \texttt{gt\_refinement} folder with 2{,}185 pseudo-labels. To fit the 15-hour budget I use these released pseudo-labels for the primary refinement run rather than regenerating them from my general model. This is a documented deviation: the refinement stage is trained from scratch, but its pseudo-label source is the authors' release. Generating my own pseudo-labels is left as future work.
+The release includes a \texttt{gt\_refinement} folder with 2{,}185 pseudo-labels. To fit the 15-hour budget I use these released pseudo-labels for the primary refinement run rather than regenerating them from my general model. This is a documented deviation: the refinement stage is fine-tuned from my general checkpoint, but its pseudo-label source is the authors' release. Generating my own pseudo-labels is left as future work.
 
 \paragraph{Metrics.}
 I report S-measure ($S_\alpha$), adaptive F-measure ($F^\mathrm{adp}_\beta$), adaptive E-measure ($E^\mathrm{adp}_\phi$), and mean absolute error (MAE). Predictions are produced at the original image size and evaluated with the authors' evaluator. All tables use three decimals, matching the paper's style.
@@ -138,17 +139,7 @@ The training data and the professor's comparison checkpoints are kept in the pro
 
 \subsection{Reproduction log and recovery}
 \label{sec:recovery}
-The run did not proceed as a single clean job, and I report that honestly because it affected the engineering decisions. The A100 allocation on the Colab account repeatedly failed with a 502 error, so training started on the available G4 (RTX PRO 6000 Blackwell, 102\,GB) accelerator. The general stage ran at roughly 72 seconds per epoch. Colab then began evicting the G4 runtime at short intervals (about 30--45 minutes), which is shorter than the remaining training time. I moved the remaining general epochs and the full refinement stage to an L4 (24\,GB) with batch size 4. The L4 sessions were kept alive by a long-lived CLI connection and, when a runtime was reclaimed, the job resumed from the latest uploaded checkpoint.
-
-Rather than restart from zero, I introduced a checkpoint protocol:
-\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
-  \item every epoch writes \texttt{last.pth} (model, optimizer, epoch, and learning rate) and \texttt{last\_model.pth} (weights only);
-  \item the epoch-20 general checkpoint was uploaded to the Hugging Face checkpoint repository;
-  \item the remaining general epochs are trained in 3-epoch chunks: 26, 29, 32, and 35;
-  \item after each chunk, \texttt{general\_last.pth} and the chunk model are uploaded to Hugging Face;
-  \item a resumed session downloads \texttt{general\_last.pth}, restores the optimizer and epoch counter, and continues from the next epoch.
-\end{enumerate}
-The same protocol is used for the refinement stage with per-epoch uploads from epoch 1 to epoch 30. If a runtime is evicted, at most one epoch is repeated. This is not a change to the method; it is a recovery layer around the authors' training code. The report's hardware table records which accelerator produced which epoch range, and the wall-clock numbers are separated from pure training time so that restart gaps are not mistaken for model speed.
+The run was not a single clean job. A100 allocation failed with 502 errors; G4 sessions were evicted every 30--45 minutes; I moved the remaining general epochs and all refinement to an L4 (24\,GB) with batch 4. I kept the runtime alive with a long-lived CLI session and uploaded checkpoints every three epochs (general) or every epoch (refinement), so a reclaim cost at most one chunk or one epoch. \Cref{tab:recovery} summarizes the protocol; Appendix~\ref{app:recovery} records the full log and the Kaggle fallback.
 
 \begin{table}[htbp]
 \centering
@@ -165,7 +156,7 @@ Refinement & 1, 2, \ldots, 30 & \texttt{refinement\_last.pth}, \texttt{refinemen
 \end{tabular}
 \end{table}
 
-A second fallback used Kaggle's free GPU queue when the Colab assignment endpoint was unavailable. That queue was slow, so the primary path remained the Colab CLI. The final artifact records the accelerator actually used for each stage rather than claiming a cleaner run than actually happened.
+% Kaggle fallback details are in Appendix~\ref{app:recovery}.
 
 
 \section{Results}
@@ -198,7 +189,10 @@ DES        & 0.905 & 0.909 & +0.004 & 0.923 & 0.909 & -0.014\\
 \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
+Table 2 shows that the general stage is close to the paper on most benchmarks, while the refinement stage matches or exceeds it on five of nine datasets. The NJU2K and DES deficits are visible in the refinement columns; Table 3 repeats the comparison for MAE.
+
+\clearpage
+\begin{table}[H]
 \centering
 \caption{MAE: paper-reported values versus my reproduction. Lower is better. Green columns are my measured results; the green average row summarizes them.}
 \label{tab:mae}
@@ -224,8 +218,9 @@ DES        & 0.022 & 0.023 & +0.001 & 0.019 & 0.023 & +0.004\\
 \end{tabular}
 \end{table}
 
-\begin{table}[htbp]
+\begin{table}[H]
 \centering
+\begin{threeparttable}
 \caption{Stage-wise change in my run. $\Delta S$ is refinement minus general; $\Delta$MAE is general minus refinement (positive means improvement). Green cells are my measured results.}
 \label{tab:stage}
 \small
@@ -246,8 +241,12 @@ DES      & 0.909 & 0.909 & 0.000 & +0.000\\
 \rowcolor{green!15}Average & 0.866 & 0.872 & +0.006 & +0.003\\
 \bottomrule
 \end{tabular}
+\begin{tablenotes}[flushleft]\footnotesize
+\item $\Delta$ values are computed from unrounded metrics; three-decimal subtractions can therefore differ by one unit in the last place.
+\end{tablenotes}
+\end{threeparttable}
 \end{table}
-\FloatBarrier
+\clearpage
 
 \begin{figure}[htbp]
 \centering
@@ -281,7 +280,7 @@ Refinement (1--30) & L4 (24\,GB)  & 30 & 3.3\,h  & 24\,GB\\
 The general stage follows the paper's qualitative behavior: thin structures are recovered better when NAMLab edges are present, and the loss is stable across epochs. The refinement stage improves most datasets, which is the expected direction of the two-stage design.
 
 \paragraph{What did not.}
-The gaps in \Cref{tab:smeasure,tab:mae} are not uniform. The largest refinement deficits are on NJU2K ($-.029$ $S_\alpha$) and DES ($-.014$); the largest positive gaps are on ReDWeb-S ($+.013$) and STERE ($+.005$). The NJU2K and DES deficits are consistent with using the authors' released pseudo-labels rather than regenerating them from my general model, and with the batch-size reduction; I do not attribute them to a single cause without an ablation. The candidate causes are the pseudo-label source, the learning-rate schedule, and single-seed variance.
+The largest refinement deficit is NJU2K: 0.898 versus the paper's 0.927 ($-0.029$), and the nine-dataset average hides it. This is the clearest scientific weakness of the reproduction. The released \texttt{gt\_refinement} labels were generated by the authors' general model; I fine-tune a different general model on those labels, so the pseudo-label distribution is shifted relative to my student's predictions. The EMA teacher also lags: it accumulates my student's weights with a slow decay, so early refinement updates are supervised by labels from a different model and by a teacher that is still catching up. DES ($-0.014$) is consistent with the same mismatch. I do not attribute the gap to a single cause without an ablation; the candidate causes are the pseudo-label source, the teacher lag, the batch-size reduction, and single-seed variance. The positive gaps on ReDWeb-S ($+0.013$) and STERE ($+0.005$) show that the stage is not uniformly worse.
 
 \paragraph{Code--paper audit.}
 \Cref{tab:audit} summarizes the discrepancies I found. The most consequential is the missing consistency term: the paper describes a teacher--student mechanism, but the released refinement loop only EMA-updates the teacher and saves it; the student is optimized on pseudo-labels. The second is the learning-rate schedule: \texttt{adjust\_lr} multiplies the current rate by 0.9 at every epoch after epoch 20, so the rate at epoch 35 is about $9.3\times10^{-6}$, not the paper's intended step decay. I preserve these behaviors for the primary run and report them rather than silently ``fixing'' the method.
@@ -319,7 +318,7 @@ The paper's 5.5\,h + 4\,h figure is for two RTX~3090s. My G4 epochs are faster p
 \end{itemize}
 
 \section{Conclusion}
-I trained both NESS-Net stages from scratch on Colab G4 and L4 GPUs, evaluated nine RGB-D benchmarks, and audited the released implementation. The reproduction produces a working two-stage model and a concrete list of code--paper deviations. The most useful next step is not another architecture change but a controlled study of the missing consistency loss and the learning-rate schedule, ideally with three seeds and regenerated pseudo-labels.
+I retrained both NESS-Net stages on G4 and L4 GPUs, evaluated nine RGB-D benchmarks, and audited the released implementation. The reproduction produces a working two-stage model and a concrete list of code--paper deviations. The most useful next step is not another architecture change but a controlled study of the missing consistency loss and the learning-rate schedule, ideally with three seeds and regenerated pseudo-labels.
 
 \bibliographystyle{unsrt}
 \bibliography{refs}
@@ -418,5 +417,18 @@ Each grid shows three samples per benchmark: RGB, depth, ground truth, my genera
 \includegraphics[width=0.80\linewidth]{ReDWeb-S.png}
 \caption{ReDWeb-S.}
 \end{figure}
+
+\clearpage
+\section{Recovery log}
+\label{app:recovery}
+The detailed checkpoint protocol was:
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt]
+  \item every epoch writes \texttt{last.pth} (model, optimizer, epoch, and learning rate) and \texttt{last\_model.pth} (weights only);
+  \item the epoch-20 general checkpoint was uploaded to the Hugging Face checkpoint repository;
+  \item the remaining general epochs were trained in 3-epoch chunks: 26, 29, 32, and 35;
+  \item after each chunk, \texttt{general\_last.pth} and the chunk model were uploaded to Hugging Face;
+  \item a resumed session downloads \texttt{general\_last.pth}, restores the optimizer and epoch counter, and continues from the next epoch.
+\end{enumerate}
+The same protocol was used for the refinement stage with per-epoch uploads from epoch 1 to epoch 30, so an eviction repeated at most one epoch. A second fallback used Kaggle's free GPU queue when the Colab assignment endpoint was unavailable; that queue was slow, so the primary path remained the Colab CLI. The final artifact records the accelerator actually used for each stage rather than claiming a cleaner run than actually happened.
 
 \end{document}
